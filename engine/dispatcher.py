@@ -13,7 +13,7 @@ from pathlib import Path
 
 from engine import llm
 from engine.agents import coach, harvester
-from engine.agents.sale_validator import needs_llm_review, validate
+from engine.agents.sale_validator import is_exempt_owner, needs_llm_review, validate
 from engine.agents.underwriter import underwrite
 from engine.agents.valuation_analyst import CompSale, value_parcel
 from engine.config import rules, towns
@@ -66,7 +66,11 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
     comps = [CompSale(p, chosen[p.parcel_id]) for p in parcels if chosen[p.parcel_id]]
 
     leads: list[Lead] = []
+    exempt = 0
     for p in parcels:
+        if is_exempt_owner(p.owner):
+            exempt += 1                   # churches, municipal, housing authority: never candidates
+            continue
         vs = chosen[p.parcel_id]
         v = value_parcel(p, vs, comps)
         if v.agreeing_methods == 0:
@@ -81,7 +85,7 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
     cuts = coach.mid_cycle_cuts(parcels)
 
     summary = {
-        "run_id": run_id, "towns": town_names, "parcels": len(parcels), "parcels_changed": changed,
+        "run_id": run_id, "towns": town_names, "parcels": len(parcels), "parcels_changed": changed, "exempt_skipped": exempt,
         "sales_linked": sum(len(v) for v in sales.values()),
         "opm_rows": len(opm_rows), "opm_linked": sum(1 for _, s in opm if s.parcel_id),
         "sale_sources": {src: sum(1 for v in sales.values() for s in v if s.source == src) for src in ("opm", "cama_layer")}, "candidates": len(leads), "leads": len(live),

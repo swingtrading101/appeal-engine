@@ -22,7 +22,7 @@ class Town:
     mill_rate: float
     last_reval: int
     next_reval: int
-    vision_slug: str
+    vision_slug: str | None
     assessment_ratio: float
     grand_list_year: int
     baa_deadline: date
@@ -50,7 +50,7 @@ def towns() -> dict[str, Town]:
             mill_rate=float(t["mill_rate"]),
             last_reval=int(t["last_reval"]),
             next_reval=int(t["next_reval"]),
-            vision_slug=t.get("vision_slug", name.lower()),
+            vision_slug=t.get("vision_slug"),
             assessment_ratio=float(t.get("assessment_ratio", d["assessment_ratio"])),
             grand_list_year=int(t.get("grand_list_year", d["grand_list_year"])),
             baa_deadline=date.fromisoformat(str(t.get("baa_deadline", d["baa_deadline"]))),

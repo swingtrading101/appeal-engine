@@ -17,4 +17,4 @@ towns:
   Trumbull:   {mill_rate: 37.42, last_reval: 2025, next_reval: 2030, vision_slug: trumbull}
   Stratford:  {mill_rate: 37.73, last_reval: 2024, next_reval: 2029, vision_slug: stratford}
   Norwalk:    {mill_rate: 32.00, last_reval: 2023, next_reval: 2028, vision_slug: norwalk}
-  Stamford:   {mill_rate: 28.47, last_reval: 2022, next_reval: 2027, vision_slug: stamford}
+  Stamford:   {mill_rate: 28.47, last_reval: 2022, next_reval: 2027, vision_slug: null}   # not a Vision town

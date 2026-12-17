@@ -83,3 +83,10 @@ def test_comps_only_lead_capped_at_b():
     target = parcel(1, sf=5000, asmt=0.7 * 400 * 5000)
     lead = underwrite(target, value_parcel(target, None, comps), None, reach=15)
     assert not lead.killed and lead.tier in ("B", "C")
+
+
+def test_same_day_same_price_far_apart_is_not_a_multi_parcel_deal():
+    base = {"town": "Stratford", "daterecorded": "2024-12-12T00:00:00.000", "saleamount": "362500", "remarks": ""}
+    rows = [dict(base, address="1936 MAIN STREET", geo_coordinates={"type": "Point", "coordinates": [-73.13037, 41.18722]}),
+            dict(base, address="119 AVON STREET", geo_coordinates={"type": "Point", "coordinates": [-73.14653, 41.18271]})]
+    assert all(s.parcels_in_deal == 1 for _, s in opm_sales(rows))

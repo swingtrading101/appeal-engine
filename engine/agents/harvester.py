@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import re
 import time
-from collections import Counter
 from datetime import date, datetime
 from typing import Iterator
 
@@ -18,13 +17,13 @@ from engine.models import Parcel, Sale
 
 UA = {"User-Agent": "appeal-engine/0.1 (public-records research)"}
 CAMA_FIELDS = [
-    "OBJECTID", "Town_Name", "Location", "Link", "CAMA_Link", "Parcel_ID", "Owner", "Co_Owner",
+    "OBJECTID", "Town_Name", "Location", "Location_1", "Link", "CAMA_Link", "Parcel_ID", "Owner", "Co_Owner",
     "Mailing_Address", "Mailing_City", "Mailing_State", "Assessed_Total", "Pre_Yr_Assessed_Total",
     "Valuation_Year", "Land_Acres", "State_Use", "State_Use_Description", "Model",
     "Living_Area", "Effective_Area", "Sale_Price", "Sale_Date", "AYB", "CAMA_Collection_Year",
 ]
 OPM_FIELDS = ["serialnumber", "listyear", "daterecorded", "town", "address", "assessedvalue",
-              "saleamount", "propertytype", "nonusecode", "remarks"]
+              "saleamount", "propertytype", "nonusecode", "remarks", "geo_coordinates"]
 OPM_TYPES = ("Commercial", "Industrial", "Apartments")
 
 
@@ -117,11 +116,11 @@ def to_parcel(a: dict) -> Parcel:
         prior[gl - 1] = _f(a["Pre_Yr_Assessed_Total"])
     pid = a.get("Link") or a.get("CAMA_Link") or str(a["OBJECTID"])
     card = None
-    if town and a.get("Link"):
+    if town and town.vision_slug and a.get("Link") and " " not in a["Link"]:
         card = f"https://gis.vgsi.com/{town.vision_slug}ct/Parcel.aspx?pid={a['Link']}"
     owner = " & ".join(x for x in (a.get("Owner"), a.get("Co_Owner")) if x)
     return Parcel(
-        parcel_id=f"{a['Town_Name']}:{pid}", town=a["Town_Name"], address=(a.get("Location") or "").strip(),
+        parcel_id=f"{a['Town_Name']}:{pid}", town=a["Town_Name"], address=(a.get("Location_1") or a.get("Location") or "").strip(),  # some towns fill only one
         owner=owner, owner_mailing=", ".join(x for x in (a.get("Mailing_Address"), a.get("Mailing_City"),
                                                           a.get("Mailing_State")) if x),
         use=a.get("State_Use_Description") or "", vision_model=str(a.get("Model") or "").split(".")[0],
@@ -157,9 +156,30 @@ def fetch_opm(town_names: list[str], since: date, page: int = 5000) -> list[dict
         offset += page
 
 
+def _xy(r: dict) -> tuple[float, float] | None:
+    g = r.get("geo_coordinates") or {}
+    c = g.get("coordinates") if isinstance(g, dict) else None
+    return (float(c[0]), float(c[1])) if c and len(c) == 2 else None
+
+
+def _near(a, b, km: float = 0.5) -> bool:
+    if not a or not b:
+        return True          # no coordinates: assume the same deal (conservative)
+    dx = (a[0] - b[0]) * 83.0     # km per degree of longitude at CT's latitude
+    dy = (a[1] - b[1]) * 111.0
+    return (dx * dx + dy * dy) ** 0.5 <= km
+
+
 def opm_sales(rows: list[dict]) -> list[tuple[str, Sale]]:
-    """Returns (normalized address key, Sale). Detects multi-parcel deals by shared date + price."""
-    deal_size = Counter((r["town"], r["daterecorded"][:10], r.get("saleamount")) for r in rows)
+    """Returns (normalized address key, Sale).
+
+    Multi-parcel deals = same town, date and price AND within 0.5 km. The distance check
+    stops two unrelated same-day, same-price sales across town being merged (seen live:
+    1936 Main St and 119 Avon St, Stratford, both $362,500 on 12/12/2024).
+    """
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        groups.setdefault((r["town"], r["daterecorded"][:10], r.get("saleamount")), []).append(r)
     out = []
     for r in rows:
         price = _f(r.get("saleamount"))
@@ -169,7 +189,8 @@ def opm_sales(rows: list[dict]) -> list[tuple[str, Sale]]:
         d = date.fromisoformat(r["daterecorded"][:10])
         s = Sale(parcel_id="", town=r["town"], sale_date=d, price=price, source="opm", nonuse_code=code,
                  remarks=r.get("remarks") or "",
-                 parcels_in_deal=deal_size[(r["town"], r["daterecorded"][:10], r.get("saleamount"))])
+                 parcels_in_deal=sum(1 for o in groups[(r["town"], r["daterecorded"][:10], r.get("saleamount"))]
+                                     if _near(_xy(o), _xy(r))))
         out.append((f"{r['town']}|{norm_address(r['address'])}", s))
     return out
 
