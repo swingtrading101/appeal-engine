@@ -1,0 +1,28 @@
+{
+  "run_id": "20261217-2036-b135",
+  "towns": [
+    "Bridgeport",
+    "Fairfield",
+    "Westport",
+    "Trumbull",
+    "Stratford",
+    "Norwalk",
+    "Stamford"
+  ],
+  "parcels": 7917,
+  "parcels_changed": 7820,
+  "sales_linked": 3900,
+  "candidates": 2688,
+  "leads": 1279,
+  "killed_by_rules": 1409,
+  "tiers": {
+    "A": 111,
+    "B": 421,
+    "C": 747
+  },
+  "no_sale_leads": 1169,
+  "lifetime_savings_pool": 202770063,
+  "expected_fee_pool": 4365378,
+  "api_cost_usd": 0.0,
+  "coach_mid_cycle_cuts": {}
+}
