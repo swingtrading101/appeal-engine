@@ -1,0 +1,68 @@
+{
+  "run_id": "20261217-2039-50c0",
+  "towns": [
+    "Bridgeport",
+    "Fairfield",
+    "Westport",
+    "Trumbull",
+    "Stratford",
+    "Norwalk",
+    "Stamford"
+  ],
+  "parcels": 7917,
+  "parcels_changed": 7820,
+  "sales_linked": 3905,
+  "opm_rows": 780,
+  "opm_linked": 192,
+  "sale_sources": {
+    "opm": 192,
+    "cama_layer": 3713
+  },
+  "candidates": 696,
+  "leads": 267,
+  "killed_by_rules": 429,
+  "tiers": {
+    "A": 11,
+    "B": 95,
+    "C": 161
+  },
+  "no_sale_leads": 187,
+  "lifetime_savings_pool": 41038207,
+  "expected_fee_pool": 892912,
+  "top_kill_reasons": [
+    [
+      "only evidence is a non-arm's-length sale",
+      189
+    ],
+    [
+      "owner looks tax-exempt",
+      164
+    ],
+    [
+      "no usable sale and comps show only 13% over",
+      7
+    ],
+    [
+      "no usable sale and comps show only 12% over",
+      5
+    ],
+    [
+      "no usable sale and comps show only 16% over",
+      4
+    ],
+    [
+      "no usable sale and comps show only 11% over",
+      4
+    ],
+    [
+      "no usable sale and comps show only 18% over",
+      3
+    ],
+    [
+      "over-assessment -1% is under the 10% floor",
+      3
+    ]
+  ],
+  "api_cost_usd": 0.0,
+  "coach_mid_cycle_cuts": {}
+}
