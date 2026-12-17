@@ -1,0 +1,47 @@
+# Sale Validator and Underwriter rules. Changing a number here changes behavior; tests pin them.
+commercial_vision_models: ["94", "95", "96"]   # commercial, comm. condo, industrial
+min_sale_price: 250000
+# OPM non-use codes (labels as published in data.ct.gov 5mzw-sjtu, checked Dec 17 2026).
+# Note: the first run mislabeled 14 and 25; these are the dataset's own labels.
+kill_nonuse_codes:
+  "01": family
+  "02": love and affection
+  "03": inter-corporation transfer
+  "04": correcting deed
+  "06": portion of property
+  "07": change in property
+  "08": part interest
+  "09": tax
+  "10": a will
+  "11": court order
+  "12": non-buildable lot
+  "13": bankruptcy
+  "15": government agency
+  "16": charitable group
+  "17": two towns
+  "19": easement
+  "21": personal property exchange
+  "22": money and personal property
+  "23": zoning
+  "24": plottage
+  "26": rehabilitation deferred
+  "28": use assessment
+# Distress or unexplained sales: usable only with supporting comps.
+weak_nonuse_codes:
+  "14": foreclosure
+  "18": in lieu of foreclosure
+  "25": other (read remarks)
+  "30": auction
+kill_remarks: ["MULTIPLE PARCEL", "PART INTEREST", "PORTION OF", "PLOTTAGE"]
+weak_remarks: ["LOW SELLING PRICE", "NO EXPOSURE", "DISTRESS", "FORECLOSURE", "SHORT SALE"]
+# Uses whose sale price usually includes business value (FF&E, goodwill, licenses).
+going_concern_uses: ["hotel", "motel", "gas", "senior living", "assisted living", "nursing", "restaurant", "car wash"]
+exempt_owner_keywords: ["church", "diocese", "parish", "congregation", "synagogue", "temple", "mosque", "ministries", "foundation inc", "housing authority", "city of", "town of", "state of connecticut", "university", "college", "hospital"]
+# An apparent over-assessment this large usually means a data or deal-structure problem.
+implausible_over_assessment: 1.0     # assessment more than 2x what the sale implies
+max_sale_age_years: 3
+underwriting:
+  savings_haircut: 0.50     # share of the full tax gap assumed recoverable; Coach recalibrates
+  fee_rate: 0.30            # contingency on year-one savings
+  win_odds: {strong: 0.60, moderate: 0.40, weak: 0.25}
+  tiers: {A: 75, B: 60}

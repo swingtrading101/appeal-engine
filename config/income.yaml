@@ -1,0 +1,11 @@
+# Income cross-check assumptions by use group.
+# STATUS: placeholders for Phase 0 wiring. Town Scout must replace these with sourced
+# market rent and cap-rate ranges (broker surveys, assessor reval manuals) before the
+# income method's confidence is raised above 0.3.
+sourced: false
+groups:
+  retail:     {rent_psf: [18, 30], vacancy: 0.08, expense_ratio: 0.20, cap_rate: [0.070, 0.085]}
+  office:     {rent_psf: [20, 34], vacancy: 0.18, expense_ratio: 0.35, cap_rate: [0.080, 0.100]}
+  industrial: {rent_psf: [9, 15],  vacancy: 0.05, expense_ratio: 0.15, cap_rate: [0.065, 0.080]}
+  apartments: {rent_psf: [22, 34], vacancy: 0.05, expense_ratio: 0.40, cap_rate: [0.055, 0.070]}
+  mixed:      {rent_psf: [18, 28], vacancy: 0.08, expense_ratio: 0.30, cap_rate: [0.065, 0.080]}

@@ -1,0 +1,17 @@
+# Public data sources the Harvester reads. All are open-data endpoints; no logins.
+cama_parcels:
+  kind: arcgis_feature_layer
+  url: "https://services3.arcgis.com/3FL1kr7L4LvwA2Kb/ArcGIS/rest/services/Connecticut_CAMA_and_Parcel_Layer/FeatureServer/0/query"
+  note: "Statewide CAMA + parcel layer. Greenwich is not in it."
+opm_sales:
+  kind: socrata
+  url: "https://data.ct.gov/resource/5mzw-sjtu.json"
+  note: "OPM real estate sales; coverage lags (ended 9/30/25 at Dec 2026 pull)."
+mill_rates:
+  kind: socrata
+  url: "https://data.ct.gov/resource/emyx-j53e.json"
+business_registry:
+  kind: socrata
+  urls:
+    - "https://data.ct.gov/resource/n7gp-d28j.json"
+    - "https://data.ct.gov/resource/ka36-64k6.json"

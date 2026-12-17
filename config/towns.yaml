@@ -1,0 +1,20 @@
+# Per-town rules. Town Scout keeps this current; a human reviews every change.
+# grand_list_year: the Oct 1 grand list being appealed.
+# valuation_date: the date assessments are legally pegged to (last reval's Oct 1).
+# next_reval: grand list year of the next revaluation; a won cut carries until then.
+defaults:
+  state: CT
+  assessment_ratio: 0.70          # CT assesses at 70% of market value
+  grand_list_year: 2025
+  baa_deadline: "2027-02-20"      # Mar 20 if the assessor got a grand-list extension
+  court_only_threshold: 1000000   # CGS 12-111: BAA may decline comm/apt property assessed above this
+  vision_card_url: "https://gis.vgsi.com/{slug}ct/Parcel.aspx?pid={pid}"
+
+towns:
+  Bridgeport: {mill_rate: 27.95, last_reval: 2025, next_reval: 2030, vision_slug: bridgeport}
+  Fairfield:  {mill_rate: 19.19, last_reval: 2025, next_reval: 2030, vision_slug: fairfield}
+  Westport:   {mill_rate: 13.20, last_reval: 2025, next_reval: 2030, vision_slug: westport}
+  Trumbull:   {mill_rate: 37.42, last_reval: 2025, next_reval: 2030, vision_slug: trumbull}
+  Stratford:  {mill_rate: 37.73, last_reval: 2024, next_reval: 2029, vision_slug: stratford}
+  Norwalk:    {mill_rate: 32.00, last_reval: 2023, next_reval: 2028, vision_slug: norwalk}
+  Stamford:   {mill_rate: 28.47, last_reval: 2022, next_reval: 2027, vision_slug: stamford}
