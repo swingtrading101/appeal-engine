@@ -1,0 +1,21 @@
+{
+  "gen1_qualified_found": "14/22",
+  "gen1_qualified_missed": [
+    "FC-072 2332 Broadbridge Ave, Stratford",
+    "FC-009 453-457 East Main St, Bridgeport",
+    "FC-014 420-428 East Main St, Bridgeport",
+    "FC-005 52-64 Huntington Tpke, Bridgeport",
+    "FC-059 705 Shippan Ave, Stamford",
+    "FC-055 327 Greenwich Ave, Stamford",
+    "FC-046 59-67 Crescent St, Stamford",
+    "FC-040 504 Glenbrook Rd, Stamford"
+  ],
+  "gen1_disqualified_resurfaced": [
+    "FC-011",
+    "FC-062",
+    "FC-070"
+  ],
+  "new_leads_not_in_gen1": 454,
+  "new_A_tier_not_in_gen1": 4,
+  "leads_total": 494
+}
