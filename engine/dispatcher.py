@@ -52,7 +52,8 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
     parcels = [harvester.to_parcel(a) for a in cama]
     cama_by_id = {p.parcel_id: a for p, a in zip(parcels, cama)}
     since = as_of - timedelta(days=365 * rules()["max_sale_age_years"])
-    opm = harvester.opm_sales(harvester.fetch_opm(town_names, since))
+    opm_rows = harvester.fetch_opm(town_names, since)
+    opm = harvester.opm_sales(opm_rows)
     sales = harvester.attach_sales(parcels, cama_by_id, opm)
 
     today = as_of.isoformat()
@@ -81,12 +82,16 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
 
     summary = {
         "run_id": run_id, "towns": town_names, "parcels": len(parcels), "parcels_changed": changed,
-        "sales_linked": sum(len(v) for v in sales.values()), "candidates": len(leads), "leads": len(live),
+        "sales_linked": sum(len(v) for v in sales.values()),
+        "opm_rows": len(opm_rows), "opm_linked": sum(1 for _, s in opm if s.parcel_id),
+        "sale_sources": {src: sum(1 for v in sales.values() for s in v if s.source == src) for src in ("opm", "cama_layer")}, "candidates": len(leads), "leads": len(live),
         "killed_by_rules": len(leads) - len(live),
         "tiers": {t: sum(1 for l in live if l.tier == t) for t in "ABC"},
         "no_sale_leads": sum(1 for l in live if not l.sale or l.sale.verdict is SaleVerdict.KILL),
         "lifetime_savings_pool": round(sum(l.lifetime_savings for l in live)),
         "expected_fee_pool": round(sum(l.expected_fee for l in live)),
+        "top_kill_reasons": __import__("collections").Counter(
+            r.split(":")[0].split(" (")[0] for l in leads if l.killed for r in l.kill_reasons[:1]).most_common(8),
         "api_cost_usd": round(meter.spent, 2) if meter else 0.0,
         "coach_mid_cycle_cuts": {f"{k[0]}/{k[1]}": v for k, v in cuts.items()},
     }

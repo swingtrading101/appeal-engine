@@ -38,7 +38,7 @@ def test_comps_need_three():
 
 
 def test_trend_and_time_adjustment():
-    comps = [comp(i, 100 * (1.05 ** k), when=date(2022 + k, 6, 1)) for k in range(4) for i in range(100 + 10 * k, 103 + 10 * k)]
+    comps = [comp(i, 100 * (1.05 ** k), when=date(2022 + k, 6, 1)) for k in range(4) for i in range(100 + 10 * k, 106 + 10 * k)]
     t = town_trend(comps, "Bridgeport")
     assert t == pytest.approx(0.05, abs=0.005)
     assert time_adjust(105_000, date(2023, 10, 1), date(2022, 10, 1), 0.05) == pytest.approx(100_000, rel=1e-3)
@@ -76,3 +76,10 @@ def test_opm_multi_parcel_detection_and_codes():
 
 def test_norm_address():
     assert norm_address("1827 Boston Avenue") == norm_address("1827 BOSTON AVE")
+
+
+def test_comps_only_lead_capped_at_b():
+    comps = [comp(i, 150) for i in range(10, 22)]
+    target = parcel(1, sf=5000, asmt=0.7 * 400 * 5000)
+    lead = underwrite(target, value_parcel(target, None, comps), None, reach=15)
+    assert not lead.killed and lead.tier in ("B", "C")

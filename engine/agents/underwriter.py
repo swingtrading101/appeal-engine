@@ -8,6 +8,7 @@ from engine.config import rules, towns
 from engine.models import Lead, Parcel, SaleVerdict, ValidatedSale, Valuation
 
 MIN_OVER = 0.10
+NO_SALE_MIN_OVER = 0.20   # comps-only leads need a wider margin
 
 
 def evidence_strength(v: Valuation, vsale: ValidatedSale | None) -> str:
@@ -44,6 +45,9 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
     over = parcel.assessment / (town.assessment_ratio * mv) - 1 if mv else 0.0
     if mv and over < MIN_OVER:
         kill.append(f"over-assessment {over:.0%} is under the {MIN_OVER:.0%} floor")
+    has_sale = vsale is not None and vsale.verdict is not SaleVerdict.KILL
+    if not has_sale and mv and over < NO_SALE_MIN_OVER:
+        kill.append(f"no usable sale and comps show only {over:.0%} over (need {NO_SALE_MIN_OVER:.0%})")
 
     gap = max(0.0, parcel.assessment - town.assessment_ratio * (mv or parcel.assessment)) * town.mill_rate / 1000
     realistic = gap * uw["savings_haircut"]
@@ -56,6 +60,7 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
     baa = parcel.assessment <= town.court_only_threshold
     lane = "BAA must hear (<= $1M)" if baa else "Court likely (> $1M, attorney)"
 
+    flags: list[str] = []
     score = (
         (25 if baa else 10)
         + {"strong": 25, "moderate": 15, "weak": 8}[strength]
@@ -65,8 +70,10 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
     )
     tiers = uw["tiers"]
     tier = "A" if score >= tiers["A"] else "B" if score >= tiers["B"] else "C"
+    if not has_sale and tier == "A":
+        tier = "B"                                   # comps-only leads need the Skeptic before A
+        flags.append("comps-only lead: capped at B until the Skeptic reviews it")
 
-    flags = []
     if vsale and vsale.verdict is not SaleVerdict.CLEAN:
         flags += vsale.reasons
     elif vsale:

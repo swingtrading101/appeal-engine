@@ -56,7 +56,8 @@ def years_between(a: date, b: date) -> float:
 def town_trend(comps: list[CompSale], town: str, group: str | None = None) -> float:
     """Annual % change in sale $/SF for a town (optionally one use group), clamped to +/-10%.
 
-    Least-squares slope of log($/SF) on sale year. Returns 0 with fewer than 8 sales.
+    Least-squares slope of log($/SF) on sale year. Returns 0 with fewer than 20 sales: small
+    samples produce noise that would swamp the adjustment (the first live run saw +10%/-5%).
     """
     import math
 
@@ -66,7 +67,7 @@ def town_trend(comps: list[CompSale], town: str, group: str | None = None) -> fl
         for c in comps
         if c.usable and c.parcel.town == town and (group is None or use_group(c.parcel.use) == group)
     ]
-    if len(pts) < 8:
+    if len(pts) < 20:
         return 0.0
     xs, ys = zip(*pts)
     mx, my = statistics.fmean(xs), statistics.fmean(ys)
@@ -74,7 +75,7 @@ def town_trend(comps: list[CompSale], town: str, group: str | None = None) -> fl
     if den == 0:
         return 0.0
     slope = sum((x - mx) * (y - my) for x, y in pts) / den
-    return max(-0.10, min(0.10, math.exp(slope) - 1))
+    return max(-0.06, min(0.06, math.exp(slope) - 1))
 
 
 def time_adjust(price: float, sale_date: date, valuation_date: date, annual_trend: float) -> float:
@@ -113,7 +114,11 @@ def town_median_ratio(comps: list[CompSale], town: Town, group: str) -> tuple[fl
 
 
 def ratio_study_method(parcel: Parcel, mv_best: float | None, comps: list[CompSale], town: Town) -> MethodResult:
-    """Uniformity test: is this parcel assessed at a higher ratio than its peers?"""
+    """Uniformity test: is this parcel assessed at a higher ratio than its peers?
+
+    Only votes when the parcel has its own sale; built on a comps value it would just
+    restate the comps result and double-count it.
+    """
     group = use_group(parcel.use)
     med, n = town_median_ratio(comps, town, group)
     if med is None or not mv_best:
@@ -156,6 +161,8 @@ def income_method(parcel: Parcel, town: Town) -> MethodResult:
     if not parcel.bldg_sf:
         return MethodResult("income", None, note="no building SF")
     cfg = _income_cfg()
+    if not cfg.get("sourced"):
+        return MethodResult("income", None, note="rent and cap-rate ranges not yet sourced; method off")
     g = cfg["groups"][use_group(parcel.use)]
 
     def value(rent: float, cap: float) -> float:
@@ -165,9 +172,7 @@ def income_method(parcel: Parcel, town: Town) -> MethodResult:
     hi = value(g["rent_psf"][1], g["cap_rate"][0])
     mv = (lo + hi) / 2
     over = parcel.assessment / (town.assessment_ratio * hi) - 1   # conservative: vs the high end
-    conf = 0.6 if cfg.get("sourced") else 0.3
-    return MethodResult("income", mv, lo, hi, conf, over,
-                        "market rent/cap ranges" + ("" if cfg.get("sourced") else " (unsourced placeholders)"))
+    return MethodResult("income", mv, lo, hi, 0.6, over, "sourced market rent and cap-rate ranges")
 
 
 def value_parcel(parcel: Parcel, vsale: ValidatedSale | None, comps: list[CompSale]) -> Valuation:
@@ -184,7 +189,7 @@ def value_parcel(parcel: Parcel, vsale: ValidatedSale | None, comps: list[CompSa
         mv = sum(m.market_value * m.confidence for m in priced) / w
     else:
         mv = None
-    ratio = ratio_study_method(parcel, sale.market_value or comp.market_value, comps, town)
+    ratio = ratio_study_method(parcel, sale.market_value, comps, town)
 
     methods = [sale, ratio, comp, inc]
     agree = sum(1 for m in methods if m.indicated_over is not None and m.indicated_over >= OVER_THRESHOLD)

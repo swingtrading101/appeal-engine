@@ -53,16 +53,25 @@ def check_fields() -> None:
 
 # ---------- address matching (OPM sales carry an address, not a parcel id) ----------
 
-_ABBR = {"STREET": "ST", "AVENUE": "AVE", "ROAD": "RD", "DRIVE": "DR", "BOULEVARD": "BLVD", "LANE": "LN",
-         "PLACE": "PL", "COURT": "CT", "TURNPIKE": "TPKE", "HIGHWAY": "HWY", "PARKWAY": "PKWY",
-         "TERRACE": "TER", "CIRCLE": "CIR", "SQUARE": "SQ", "NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W"}
+_ABBR = {"STREET": "ST", "STR": "ST", "AVENUE": "AVE", "AV": "AVE", "ROAD": "RD", "DRIVE": "DR",
+         "BOULEVARD": "BLVD", "LANE": "LN", "PLACE": "PL", "COURT": "CT", "TURNPIKE": "TPKE", "TPK": "TPKE",
+         "TNPK": "TPKE", "HIGHWAY": "HWY", "PARKWAY": "PKWY", "TERRACE": "TER", "CIRCLE": "CIR",
+         "SQUARE": "SQ", "EXTENSION": "EXT", "NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W",
+         "MOUNT": "MT", "SAINT": "ST"}
 
 
 def norm_address(a: str) -> str:
+    """Canonical 'NUMBER STREET' key. Ranges ('453-457') keep their first number; units are dropped."""
     a = re.sub(r"[#,.]", " ", (a or "").upper())
-    a = re.sub(r"\b(UNIT|STE|SUITE|APT|BLDG)\b.*$", "", a)
-    words = [_ABBR.get(w, w) for w in a.split()]
-    return " ".join(words)
+    a = re.sub(r"\b(UNIT|STE|SUITE|APT|BLDG|FL|FLOOR)\b.*$", "", a)
+    words = a.split()
+    num = ""
+    if words and re.match(r"^\d", words[0]):
+        num = re.match(r"^\d+", words.pop(0)).group(0)
+        while words and re.fullmatch(r"(-|&|\d+[A-Z]?|-\d+[A-Z]?)", words[0]) and len(words) > 1:
+            words.pop(0)          # trailing parts of a range: "453 - 457"
+    words = [_ABBR.get(w, w) for w in words]
+    return " ".join(([num] if num else []) + words)
 
 
 # ---------- CAMA parcels ----------
