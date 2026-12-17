@@ -16,7 +16,7 @@ on:
   #   - cron: "0 11 * * 1"   # Mondays 6am ET
 
 permissions:
-  contents: read
+  contents: write   # results are pushed to the run-results branch
 
 jobs:
   run:
@@ -50,3 +50,16 @@ jobs:
             run-summary.json
             scorecard.json
           retention-days: 90
+      - name: Publish results to the run-results branch
+        run: |
+          RUN_DIR="runs/$(date -u +%Y-%m-%d)-${{ github.run_id }}"
+          mkdir -p /tmp/results && cp -r data/out run-summary.json scorecard.json /tmp/results/
+          cp data/warehouse.sqlite /tmp/results/ || true
+          git config user.name "appeal-engine-bot"
+          git config user.email "appeal-engine-bot@users.noreply.github.com"
+          git fetch origin run-results || true
+          git checkout -B run-results origin/run-results 2>/dev/null || git checkout --orphan run-results
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name runs -exec rm -rf {} +
+          mkdir -p "$RUN_DIR" && cp -r /tmp/results/* "$RUN_DIR/"
+          git add runs && git commit -m "Engine run ${{ github.run_id }}" && git push origin run-results
