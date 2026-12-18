@@ -11,6 +11,13 @@ on:
         description: "Let Claude review sales the rules can't settle (needs ANTHROPIC_API_KEY secret)"
         type: boolean
         default: false
+      skeptic:
+        description: "Opus audit of A, sale-backed B and a 10% sample (needs ANTHROPIC_API_KEY)"
+        type: boolean
+        default: false
+      cap:
+        description: "API spend cap for this run, USD"
+        default: "25"
   # Weekly schedule stays off until Cam approves going live (Phase 1).
   # schedule:
   #   - cron: "0 11 * * 1"   # Mondays 6am ET
@@ -38,6 +45,8 @@ jobs:
           ARGS=""
           if [ -n "${{ inputs.towns }}" ]; then ARGS="--towns ${{ inputs.towns }}"; fi
           if [ "${{ inputs.llm }}" = "true" ]; then ARGS="$ARGS --llm"; fi
+          if [ "${{ inputs.skeptic }}" = "true" ]; then ARGS="$ARGS --skeptic"; fi
+          ARGS="$ARGS --cap ${{ inputs.cap || '25' }}"
           python -m engine.dispatcher $ARGS | tee run-summary.json
       - name: Scorecard vs the first run
         run: python -m engine.scorecard $(ls -t data/out/leads-*.csv | head -1) | tee scorecard.json

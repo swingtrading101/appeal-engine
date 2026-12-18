@@ -38,7 +38,8 @@ def pick_sale(p: Parcel, sales: list[Sale], as_of: date, meter: llm.Meter | None
     return first
 
 
-def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 25.0) -> dict:
+def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 25.0,
+        use_skeptic: bool = False) -> dict:
     run_id = datetime.utcnow().strftime("%Y%m%d-%H%M") + "-" + uuid.uuid4().hex[:4]
     started = datetime.utcnow().isoformat()
     meter = llm.Meter(cap) if use_llm and llm.enabled() else None
@@ -79,6 +80,26 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
         wh.add_lead(run_id, lead)
         leads.append(lead)
 
+    audited, skeptic_kills, skeptic_down, auth_error = 0, 0, 0, None
+    if use_skeptic and llm.enabled():
+        meter = meter or llm.Meter(cap)
+        from engine.agents import skeptic
+        for l in skeptic.pick_for_review([l for l in leads if not l.killed]):
+            try:
+                a = skeptic.audit(meter, l)
+            except llm.BudgetExceeded as e:
+                print(f"Skeptic stopped: {e}")
+                break
+            except Exception as e:                      # surface auth/config problems once, loudly
+                auth_error = f"{type(e).__name__}: {e}"
+                print(f"Skeptic failed: {auth_error}")
+                break
+            audited += 1
+            skeptic_kills += a.verdict == "kill"
+            skeptic_down += a.verdict == "downgrade"
+            skeptic.apply(l, a)
+            wh.add_lead(run_id, l)
+
     live = sorted((l for l in leads if not l.killed), key=lambda l: -l.score)
     write_csv(OUT / f"leads-{run_id}.csv", live)
     write_csv(OUT / f"killed-{run_id}.csv", [l for l in leads if l.killed])
@@ -89,13 +110,15 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
         "sales_linked": sum(len(v) for v in sales.values()),
         "opm_rows": len(opm_rows), "opm_linked": sum(1 for _, s in opm if s.parcel_id),
         "sale_sources": {src: sum(1 for v in sales.values() for s in v if s.source == src) for src in ("opm", "cama_layer")}, "candidates": len(leads), "leads": len(live),
-        "killed_by_rules": len(leads) - len(live),
+        "killed_by_rules": len(leads) - len(live) - skeptic_kills,
         "tiers": {t: sum(1 for l in live if l.tier == t) for t in "ABC"},
         "no_sale_leads": sum(1 for l in live if not l.sale or l.sale.verdict is SaleVerdict.KILL),
         "lifetime_savings_pool": round(sum(l.lifetime_savings for l in live)),
         "expected_fee_pool": round(sum(l.expected_fee for l in live)),
         "top_kill_reasons": __import__("collections").Counter(
             r.split(":")[0].split(" (")[0] for l in leads if l.killed for r in l.kill_reasons[:1]).most_common(8),
+        "skeptic": {"reviewed": audited, "killed": skeptic_kills, "downgraded": skeptic_down,
+                    "kill_rate": round(skeptic_kills / audited, 3) if audited else None, "error": auth_error},
         "api_cost_usd": round(meter.spent, 2) if meter else 0.0,
         "coach_mid_cycle_cuts": {f"{k[0]}/{k[1]}": v for k, v in cuts.items()},
     }
@@ -140,9 +163,10 @@ def main() -> None:
     ap.add_argument("--towns", nargs="+", default=list(towns()))
     ap.add_argument("--as-of", default=date.today().isoformat())
     ap.add_argument("--llm", action="store_true", help="let Claude review sales the rules can't settle")
+    ap.add_argument("--skeptic", action="store_true", help="Opus audit of A, sale-backed B and a 10%% sample")
     ap.add_argument("--cap", type=float, default=25.0, help="API spend cap for this run, USD")
     a = ap.parse_args()
-    print(json.dumps(run(a.towns, date.fromisoformat(a.as_of), a.llm, a.cap), indent=2))
+    print(json.dumps(run(a.towns, date.fromisoformat(a.as_of), a.llm, a.cap, a.skeptic), indent=2))
 
 
 if __name__ == "__main__":
