@@ -73,6 +73,9 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
     if not has_sale and tier == "A":
         tier = "B"                                   # comps-only leads need the Skeptic before A
         flags.append("comps-only lead: capped at B until the Skeptic reviews it")
+    if vsale and vsale.verdict is SaleVerdict.WEAK and tier == "A":
+        tier = "B"
+        flags.append("weak sale evidence: capped at B")
 
     if vsale and vsale.verdict is not SaleVerdict.CLEAN:
         flags += vsale.reasons
@@ -82,7 +85,7 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
         flags.append(f"{town.name} reval {town.last_reval}: sale evidence is time-adjusted, weaker")
 
     return Lead(
-        parcel=parcel, valuation=v, sale=vsale, over_assessment=over, tax_gap=gap,
+        parcel=parcel, valuation=v, sale=vsale, market_value_used=mv, over_assessment=over, tax_gap=gap,
         realistic_savings=realistic, grand_lists_remaining=gls, lifetime_savings=lifetime,
         fee_year_one=fee1, win_odds=odds, expected_fee=expected, lane=lane,
         deadline=town.baa_deadline, score=round(score, 1), tier=tier if not kill else "X",

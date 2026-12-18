@@ -119,7 +119,7 @@ def row(l: Lead) -> list:
     s = l.sale.sale if l.sale else None
     return [l.parcel.parcel_id, f"{l.parcel.address}, {l.parcel.town}", l.parcel.town, l.parcel.use,
             l.parcel.owner, l.parcel.owner_mailing, l.tier, l.score, l.lane, round(l.parcel.assessment),
-            round(l.valuation.market_value or 0), l.valuation.agreeing_methods, round(l.over_assessment, 3),
+            round(l.market_value_used or 0), l.valuation.agreeing_methods, round(l.over_assessment, 3),
             round(s.price) if s else "", s.sale_date.isoformat() if s else "",
             l.sale.verdict.value if l.sale else "none", round(l.tax_gap), round(l.realistic_savings),
             l.grand_lists_remaining, round(l.lifetime_savings), round(l.fee_year_one), l.win_odds,

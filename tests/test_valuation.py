@@ -95,3 +95,13 @@ def test_same_day_same_price_far_apart_is_not_a_multi_parcel_deal():
 def test_range_addresses_meet():
     from engine.agents.harvester import base_address
     assert base_address("453 EAST MAIN ST #457") == base_address("453-457 East Main St")
+
+
+def test_portfolio_neighbors_flagged():
+    base = {"town": "Stamford", "daterecorded": "2024-05-01T00:00:00.000", "remarks": ""}
+    rows = [dict(base, address="680 WASHINGTON BLVD", saleamount="30000000", geo_coordinates={"coordinates": [-73.5440, 41.0510]}),
+            dict(base, address="750 WASHINGTON BLVD", saleamount="45000000", geo_coordinates={"coordinates": [-73.5445, 41.0520]})]
+    out = opm_sales(rows)
+    assert all(s.same_day_neighbors == 1 for _, s in out)
+    p = parcel(1, asmt=26_000_000, town="Stamford")
+    assert validate(out[0][1], p, AS_OF).verdict is SaleVerdict.UNVERIFIED

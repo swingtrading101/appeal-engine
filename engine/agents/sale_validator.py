@@ -61,6 +61,10 @@ def validate(sale: Sale, parcel: Parcel, as_of: date, implied_ratio: float | Non
         if flag in remarks:
             weak.append(f"OPM remark: {flag}")
 
+    if sale.same_day_neighbors and sale.price >= 1_000_000:
+        # Seen live: 680 and 750 Washington Blvd, Stamford, sold together with allocated prices.
+        unverified.append(f"possible portfolio deal: {sale.same_day_neighbors} nearby sale(s) the same day; "
+                          "price may be an allocation")
     if sale.source != "opm":
         unverified.append(f"sale from {sale.source}, not OPM-verified; pull deed")
     # An extreme gap on an otherwise clean sale is not downgraded; it is routed to the Skeptic.

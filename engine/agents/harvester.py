@@ -193,6 +193,9 @@ def opm_sales(rows: list[dict]) -> list[tuple[str, Sale]]:
     groups: dict[tuple, list[dict]] = {}
     for r in rows:
         groups.setdefault((r["town"], r["daterecorded"][:10], r.get("saleamount")), []).append(r)
+    by_day: dict[tuple, list[dict]] = {}
+    for r in rows:
+        by_day.setdefault((r["town"], r["daterecorded"][:10]), []).append(r)
     out = []
     for r in rows:
         price = _f(r.get("saleamount"))
@@ -203,7 +206,11 @@ def opm_sales(rows: list[dict]) -> list[tuple[str, Sale]]:
         s = Sale(parcel_id="", town=r["town"], sale_date=d, price=price, source="opm", nonuse_code=code,
                  remarks=r.get("remarks") or "",
                  parcels_in_deal=sum(1 for o in groups[(r["town"], r["daterecorded"][:10], r.get("saleamount"))]
-                                     if _near(_xy(o), _xy(r))))
+                                     if _near(_xy(o), _xy(r))),
+                 same_day_neighbors=sum(1 for o in by_day[(r["town"], r["daterecorded"][:10])]
+                                        if o is not r and o.get("saleamount") != r.get("saleamount")
+                                        and _xy(o) and _xy(r) and _near(_xy(o), _xy(r), 0.3)
+                                        and (_f(o.get("saleamount")) or 0) >= 1_000_000))
         out.append((f"{r['town']}|{r.get('address') or ''}", s))
     return out
 

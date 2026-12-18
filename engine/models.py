@@ -35,6 +35,7 @@ class Sale:
     grantor: str = ""
     grantee: str = ""
     parcels_in_deal: int = 1   # >1 means the price covers several parcels
+    same_day_neighbors: int = 0  # other sales same town+day within 0.5 km at a different price
     built_after_sale: bool = False
     new_parcel: bool = False
 
@@ -78,6 +79,7 @@ class Lead:
     parcel: Parcel
     valuation: Valuation
     sale: ValidatedSale | None
+    market_value_used: float | None  # the value the money is computed on
     over_assessment: float          # assessment / (ratio * MV) - 1
     tax_gap: float                  # per year, full reduction
     realistic_savings: float        # per year after haircut
