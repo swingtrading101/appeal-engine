@@ -1,0 +1,19 @@
+{
+  "gen1_qualified_found": "16/22",
+  "gen1_qualified_missed": [
+    "FC-072 2332 Broadbridge Ave, Stratford: over-assessment -12% is under the 10% floor",
+    "FC-005 52-64 Huntington Tpke, Bridgeport: not a candidate / not linked",
+    "FC-059 705 Shippan Ave, Stamford: over-assessment 8% is under the 10% floor",
+    "FC-055 327 Greenwich Ave, Stamford: over-assessment 3% is under the 10% floor",
+    "FC-046 59-67 Crescent St, Stamford: over-assessment 2% is under the 10% floor",
+    "FC-040 504 Glenbrook Rd, Stamford: over-assessment 6% is under the 10% floor"
+  ],
+  "gen1_disqualified_resurfaced": [
+    "FC-011",
+    "FC-062",
+    "FC-070"
+  ],
+  "new_leads_not_in_gen1": 446,
+  "new_A_tier_not_in_gen1": 2,
+  "leads_total": 488
+}
