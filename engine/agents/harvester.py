@@ -73,6 +73,18 @@ def norm_address(a: str) -> str:
     return " ".join(([num] if num else []) + words)
 
 
+def base_address(a: str) -> str:
+    """norm_address without trailing numbers ('453 E MAIN ST 457' -> '453 E MAIN ST').
+
+    Some assessors write a street range as '453 EAST MAIN ST #457'; this key lets it meet
+    '453-457 East Main St'. Used only as a fallback when it points at exactly one parcel.
+    """
+    words = norm_address(a).split()
+    while len(words) > 2 and re.fullmatch(r"\d+[A-Z]?", words[-1]):
+        words.pop()
+    return " ".join(words)
+
+
 # ---------- CAMA parcels ----------
 
 def _f(x) -> float | None:
@@ -143,9 +155,10 @@ def cama_sale(a: dict, parcel: Parcel) -> Sale | None:
 
 def fetch_opm(town_names: list[str], since: date, page: int = 5000) -> list[dict]:
     url = sources()["opm_sales"]["url"]
-    types = ",".join(f"'{t}'" for t in OPM_TYPES)
+    # No propertytype filter: recent OPM rows often leave it blank, and the first live runs
+    # linked only 364 of 3,900 sales. Rows are matched to commercial parcels by address.
     town_list = ",".join("'" + t.replace("'", "''") + "'" for t in town_names)
-    where = f"propertytype in ({types}) AND town in ({town_list}) AND daterecorded >= '{since.isoformat()}'"
+    where = f"town in ({town_list}) AND daterecorded >= '{since.isoformat()}'"
     rows, offset = [], 0
     while True:
         batch = _get(url, {"$select": ",".join(OPM_FIELDS), "$where": where, "$order": "serialnumber",
@@ -191,7 +204,7 @@ def opm_sales(rows: list[dict]) -> list[tuple[str, Sale]]:
                  remarks=r.get("remarks") or "",
                  parcels_in_deal=sum(1 for o in groups[(r["town"], r["daterecorded"][:10], r.get("saleamount"))]
                                      if _near(_xy(o), _xy(r))))
-        out.append((f"{r['town']}|{norm_address(r['address'])}", s))
+        out.append((f"{r['town']}|{r.get('address') or ''}", s))
     return out
 
 
@@ -202,9 +215,14 @@ def attach_sales(parcels: list[Parcel], cama_rows: dict[str, dict], opm: list[tu
     record wins because it carries the non-use code and remarks.
     """
     by_addr = {f"{p.town}|{norm_address(p.address)}": p for p in parcels}
+    base_hits: dict[str, list[Parcel]] = {}
+    for p in parcels:
+        base_hits.setdefault(f"{p.town}|{base_address(p.address)}", []).append(p)
+    by_base = {k: v[0] for k, v in base_hits.items() if len(v) == 1}
     sales: dict[str, list[Sale]] = {p.parcel_id: [] for p in parcels}
     for key, s in opm:
-        p = by_addr.get(key)
+        town, addr = key.split("|", 1)
+        p = by_addr.get(f"{town}|{norm_address(addr)}") or by_base.get(f"{town}|{base_address(addr)}")
         if p:
             s.parcel_id = p.parcel_id
             sales[p.parcel_id].append(s)

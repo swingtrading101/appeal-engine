@@ -9,13 +9,13 @@ import json
 import sys
 from pathlib import Path
 
-from engine.agents.harvester import norm_address
+from engine.agents.harvester import base_address
 
 GEN1 = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "leads.csv"
 
 
 def key(prop: str, town: str) -> str:
-    return f"{town}|{norm_address(prop.split(',')[0])}"
+    return f"{town}|{base_address(prop.split(',')[0])}"
 
 
 def compare(run_csv: str) -> dict:
@@ -24,7 +24,11 @@ def compare(run_csv: str) -> dict:
     new_keys = {key(r["Property"], r["Town"]) for r in new}
     gen1_keys = {key(r["Property"], r["Town"]) for r in gen1}
     qualified = [r for r in gen1 if r["Status"] == "Qualified"]
-    missed = [r["Lead ID"] + " " + r["Property"] for r in qualified if key(r["Property"], r["Town"]) not in new_keys]
+    killed_path = Path(run_csv).with_name(Path(run_csv).name.replace("leads-", "killed-"))
+    killed = {key(r["Property"], r["Town"]): r["Kill reasons"] for r in csv.DictReader(open(killed_path))} \
+        if killed_path.exists() else {}
+    missed = [f'{r["Lead ID"]} {r["Property"]}: ' + killed.get(key(r["Property"], r["Town"]), "not a candidate / not linked")
+              for r in qualified if key(r["Property"], r["Town"]) not in new_keys]
     disq_surfaced = [r["Lead ID"] for r in gen1 if r["Status"] == "Disqualified"
                      and key(r["Property"], r["Town"]) in new_keys]
     return {

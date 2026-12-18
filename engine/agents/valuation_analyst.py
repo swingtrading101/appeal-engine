@@ -177,7 +177,9 @@ def income_method(parcel: Parcel, town: Town) -> MethodResult:
 
 def value_parcel(parcel: Parcel, vsale: ValidatedSale | None, comps: list[CompSale]) -> Valuation:
     town = towns()[parcel.town]
-    trend = town_trend(comps, town.name)
+    # Use-group trend when there are enough sales (office and retail moved differently
+    # after 2022), else the town trend.
+    trend = town_trend(comps, town.name, use_group(parcel.use)) or town_trend(comps, town.name)
     sale = sale_method(parcel, vsale, town, trend)
     comp = comps_method(parcel, comps, town, trend)
     inc = income_method(parcel, town)

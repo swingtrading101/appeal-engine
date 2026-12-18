@@ -71,7 +71,7 @@ def test_opm_multi_parcel_detection_and_codes():
     ]
     out = opm_sales(rows)
     assert all(s.parcels_in_deal == 2 and s.nonuse_code == "25" for _, s in out)
-    assert out[0][0] == "Stamford|45 CEDAR ST 5"
+    assert out[0][0] == "Stamford|45 CEDAR STREET #5"
 
 
 def test_norm_address():
@@ -90,3 +90,8 @@ def test_same_day_same_price_far_apart_is_not_a_multi_parcel_deal():
     rows = [dict(base, address="1936 MAIN STREET", geo_coordinates={"type": "Point", "coordinates": [-73.13037, 41.18722]}),
             dict(base, address="119 AVON STREET", geo_coordinates={"type": "Point", "coordinates": [-73.14653, 41.18271]})]
     assert all(s.parcels_in_deal == 1 for _, s in opm_sales(rows))
+
+
+def test_range_addresses_meet():
+    from engine.agents.harvester import base_address
+    assert base_address("453 EAST MAIN ST #457") == base_address("453-457 East Main St")
