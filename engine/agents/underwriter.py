@@ -70,6 +70,9 @@ def underwrite(parcel: Parcel, v: Valuation, vsale: ValidatedSale | None, reach:
     )
     tiers = uw["tiers"]
     tier = "A" if score >= tiers["A"] else "B" if score >= tiers["B"] else "C"
+    if tier == "A" and v.agreeing_methods < 2:
+        tier = "B"                                   # A needs a sale and comps that agree
+        flags.append("one method only: capped at B")
     if not has_sale and tier == "A":
         tier = "B"                                   # comps-only leads need the Skeptic before A
         flags.append("comps-only lead: capped at B until the Skeptic reviews it")

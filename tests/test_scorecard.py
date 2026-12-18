@@ -35,11 +35,25 @@ def test_fixture_has_the_first_run():
     assert len(by_status("Disqualified")) == 20
 
 
-@pytest.mark.parametrize("rec", by_status("Qualified"), ids=lambda r: r["row"]["Lead ID"])
+# First-run "Qualified" leads the Skeptic showed were wrong. The engine must flag these.
+GEN1_ERRORS = {
+    "FC-028": "OPM sale price equals the assessment to the dollar (data copy, not a market price)",
+}
+
+
+@pytest.mark.parametrize("rec", [r for r in by_status("Qualified") if r["row"]["Lead ID"] not in GEN1_ERRORS],
+                         ids=lambda r: r["row"]["Lead ID"])
 def test_keeps_every_first_run_qualified_lead(rec):
     vs, lead = run(rec)
     assert vs.verdict is SaleVerdict.CLEAN, vs.reasons
     assert not lead.killed, lead.kill_reasons
+
+
+@pytest.mark.parametrize("rec", [r for r in by_status("Qualified") if r["row"]["Lead ID"] in GEN1_ERRORS],
+                         ids=lambda r: r["row"]["Lead ID"])
+def test_flags_first_run_errors(rec):
+    vs, _ = run(rec)
+    assert vs.verdict is not SaleVerdict.CLEAN
 
 
 @pytest.mark.parametrize("rec", by_status("Disqualified"), ids=lambda r: r["row"]["Lead ID"])

@@ -75,7 +75,7 @@ def town_trend(comps: list[CompSale], town: str, group: str | None = None) -> fl
     if den == 0:
         return 0.0
     slope = sum((x - mx) * (y - my) for x, y in pts) / den
-    return max(-0.06, min(0.06, math.exp(slope) - 1))
+    return max(-0.04, min(0.04, math.exp(slope) - 1))
 
 
 def time_adjust(price: float, sale_date: date, valuation_date: date, annual_trend: float) -> float:
@@ -194,8 +194,10 @@ def value_parcel(parcel: Parcel, vsale: ValidatedSale | None, comps: list[CompSa
     ratio = ratio_study_method(parcel, sale.market_value, comps, town)
 
     methods = [sale, ratio, comp, inc]
-    agree = sum(1 for m in methods if m.indicated_over is not None and m.indicated_over >= OVER_THRESHOLD)
-    voted = [m for m in methods if m.indicated_over is not None]
+    # The ratio study is built from the parcel's own sale, so it is a benchmark, not an
+    # independent vote (the Skeptic caught the double count on its first run).
+    agree = sum(1 for m in (sale, comp, inc) if m.indicated_over is not None and m.indicated_over >= OVER_THRESHOLD)
+    voted = [m for m in (sale, comp, inc) if m.indicated_over is not None]
     conf = max((m.confidence for m in voted), default=0.0)
     if agree >= 2:
         conf = min(0.95, conf + 0.1 * (agree - 1))

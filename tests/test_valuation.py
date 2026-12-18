@@ -17,7 +17,7 @@ def parcel(i, sf=5000, asmt=700_000, use="Commercial", town="Bridgeport", owner=
 
 
 def comp(i, psf, sf=5000, when=date(2025, 6, 1), town="Bridgeport"):
-    p = parcel(i, sf=sf, asmt=0.7 * psf * sf, town=town)
+    p = parcel(i, sf=sf, asmt=0.65 * psf * sf, town=town)
     s = Sale(p.parcel_id, town, when, psf * sf, "opm")
     return CompSale(p, validate(s, p, when))
 
@@ -38,9 +38,9 @@ def test_comps_need_three():
 
 
 def test_trend_and_time_adjustment():
-    comps = [comp(i, 100 * (1.05 ** k), when=date(2022 + k, 6, 1)) for k in range(4) for i in range(100 + 10 * k, 106 + 10 * k)]
+    comps = [comp(i, 100 * (1.03 ** k), when=date(2022 + k, 6, 1)) for k in range(4) for i in range(100 + 10 * k, 106 + 10 * k)]
     t = town_trend(comps, "Bridgeport")
-    assert t == pytest.approx(0.05, abs=0.005)
+    assert t == pytest.approx(0.03, abs=0.005)
     assert time_adjust(105_000, date(2023, 10, 1), date(2022, 10, 1), 0.05) == pytest.approx(100_000, rel=1e-3)
 
 

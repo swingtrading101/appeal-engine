@@ -65,6 +65,9 @@ def validate(sale: Sale, parcel: Parcel, as_of: date, implied_ratio: float | Non
         # Seen live: 680 and 750 Washington Blvd, Stamford, sold together with allocated prices.
         unverified.append(f"possible portfolio deal: {sale.same_day_neighbors} nearby sale(s) the same day; "
                           "price may be an allocation")
+    if parcel.assessment and (abs(sale.price - parcel.assessment) / parcel.assessment < 0.005
+                              or abs(sale.price - parcel.assessment / 0.70) / (parcel.assessment / 0.70) < 0.005):
+        unverified.append("sale price equals the assessed or appraised value; likely a data copy, not a market price")
     if sale.source != "opm":
         unverified.append(f"sale from {sale.source}, not OPM-verified; pull deed")
     # An extreme gap on an otherwise clean sale is not downgraded; it is routed to the Skeptic.

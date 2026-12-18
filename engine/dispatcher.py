@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import csv
 import json
 import uuid
@@ -88,11 +89,11 @@ def run(town_names: list[str], as_of: date, use_llm: bool = False, cap: float = 
             try:
                 a = skeptic.audit(meter, l)
             except llm.BudgetExceeded as e:
-                print(f"Skeptic stopped: {e}")
+                print(f"Skeptic stopped: {e}", file=sys.stderr)
                 break
             except Exception as e:                      # surface auth/config problems once, loudly
                 auth_error = f"{type(e).__name__}: {e}"
-                print(f"Skeptic failed: {auth_error}")
+                print(f"Skeptic failed: {auth_error}", file=sys.stderr)
                 break
             audited += 1
             skeptic_kills += a.verdict == "kill"
